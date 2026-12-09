@@ -179,6 +179,15 @@ class Settings(BaseSettings):
     )
 
     # =========================================================================
+    # CORS Configuration
+    # =========================================================================
+    allowed_origins: str = Field(
+        default="*",
+        description="Comma-separated list of allowed CORS origins",
+        validation_alias="ALLOWED_ORIGINS",
+    )
+
+    # =========================================================================
     # Computed Properties
     # =========================================================================
     @property

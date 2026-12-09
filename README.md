@@ -142,6 +142,8 @@ cp .env.example .env
 # RESEND_API_KEY="re_..."
 # EMAIL_FROM="noreply@yourdomain.com"
 # SECRET_KEY="$(openssl rand -hex 32)"
+# ALLOWED_ORIGINS="https://yourdomain.com,https://www.yourdomain.com"
+# APP_ENV=production
 ```
 
 ### 4. Run Data Collection (Optional — pre-fetched data included)
@@ -456,8 +458,18 @@ pytest --cov=app --cov=scripts tests/
 2. **Render**: New Web Service → connect GitHub repo
    - Build: `pip install -r requirements.txt && pip install sentence-transformers`
    - Start: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-   - Env vars: `DATABASE_URL`, `NVIDIA_API_KEY`, `NVIDIA_BASE_URL`, `SECRET_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`, `APP_ENV=production`
+   - Env vars: `DATABASE_URL`, `NVIDIA_API_KEY`, `NVIDIA_BASE_URL`, `SECRET_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`, `APP_ENV=production`, `ALLOWED_ORIGINS=https://yourdomain.com,https://www.yourdomain.com`
 3. **Auto-deploys** on push to `main`
+
+### Security Configuration
+
+- **CORS**: Set `ALLOWED_ORIGINS` to your production domain(s) (comma-separated). In development, defaults to `*`.
+- **Security Headers**: The app includes CSP, HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, and Permissions-Policy headers.
+- **Session Cookies**: HttpOnly, SameSite=Lax, Secure (in production), signed with `SECRET_KEY`.
+- **CSRF Protection**: All state-changing endpoints require `X-CSRF-Token` header.
+- **Rate Limiting**: OTP endpoints limited to 10 req/hr request, 20/hr verify; 60 req/min general API.
+- **Session Security**: 30-day expiry, explicit `exp` claim, signed with `SECRET_KEY`, HttpOnly/SameSite=Lax/Secure cookies.
+- **XSS Protection**: All user content escaped via `escapeHtml()` in frontend; CSP prevents inline scripts in production.
 
 ### Docker (Optional)
 ```dockerfile

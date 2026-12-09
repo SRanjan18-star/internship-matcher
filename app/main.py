@@ -115,18 +115,20 @@ app = FastAPI(
 )
 
 # CORS Middleware
-# In production, restrict to specific origins
-allowed_origins = ["*"] if settings.is_development else [
-    "https://yourdomain.com",
-    "https://www.yourdomain.com",
-]
+# In production, restrict to specific origins from ALLOWED_ORIGINS env var
+if settings.is_development:
+    allowed_origins = ["*"]
+else:
+    # Parse comma-separated ALLOWED_ORIGINS env var
+    origins_str = settings.allowed_origins
+    allowed_origins = [o.strip() for o in origins_str.split(",") if o.strip()] if origins_str != "*" else ["*"]
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Content-Type", "Authorization", "X-Requested-With"],
+    allow_headers=["Content-Type", "Authorization", "X-Requested-With", "X-CSRF-Token"],
     expose_headers=["Content-Length"],
     max_age=3600,
 )
