@@ -109,6 +109,7 @@ flowchart TD
 - Python 3.11+
 - PostgreSQL 15+ with `pgvector` extension
 - NVIDIA API key (for Nemotron-3-Ultra via NIM)
+- **Resend API key** (for Email + OTP authentication)
 
 ### 1. Clone & Install
 ```bash
@@ -138,6 +139,8 @@ cp .env.example .env
 # Edit .env with your credentials:
 # DATABASE_URL="postgresql://user:pass@host:5432/dbname"
 # NVIDIA_API_KEY="nvapi-..."
+# RESEND_API_KEY="re_..."
+# EMAIL_FROM="noreply@yourdomain.com"
 # SECRET_KEY="$(openssl rand -hex 32)"
 ```
 
@@ -162,12 +165,12 @@ python scripts/run_ingest.py               # Full run (uses cache)
 python scripts/run_ingest.py --use-nim-embeddings
 ```
 
-### 6. Start the Server
+### 5. Start the Server
 ```bash
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-### 7. Open the UI
+### 6. Open the UI
 ```
 http://localhost:8000/
 ```
@@ -180,13 +183,15 @@ http://localhost:8000/
 internship-matcher/
 ├── app/
 │   ├── __init__.py
+│   ├── auth.py            # Email + OTP auth, session cookies, Resend email
 │   ├── config.py          # Pydantic Settings (env validation, secrets)
 │   ├── db.py              # Async SQLAlchemy engine + pgvector
-│   ├── models.py          # SQLAlchemy ORM (Job, Application, User, Conversation, EvalRun)
-│   ├── schemas.py         # Pydantic v2 schemas (API I/O, Job, Agent, Eval)
+│   ├── models.py          # SQLAlchemy ORM (Job, Application, User, Conversation, EvalRun, OTPVerification)
+│   ├── schemas.py         # Pydantic v2 schemas (API I/O, Job, Agent, Eval, Auth, Resume, Breakdown, Demo, Recruiter)
 │   ├── ingest.py          # Parsing, LLM extraction, embeddings, cache
 │   ├── search.py          # Hybrid search (vector + keyword + RRF + re-rank)
 │   ├── agent.py           # Stateful career agent (tools, session memory)
+│   ├── resume_parser.py   # PDF/TXT parsing + structured extraction
 │   └── main.py            # FastAPI routes + static file serving
 ├── scripts/
 │   ├── fetch_jobs.py      # GitHub + Greenhouse + Lever collectors
@@ -210,6 +215,115 @@ internship-matcher/
 ├── pyproject.toml        # Ruff, MyPy, pytest config
 └── README.md
 ```
+
+---
+
+## 🔐 Email + OTP Authentication (`app/auth.py`)
+
+- **Step 1**: User enters email → `POST /auth/request-otp` sends 6-digit OTP via **Resend HTTPS API** (no SMTP required)
+- **Step 2**: User enters 6-digit OTP → `POST /auth/verify-otp` verifies and creates session
+- **Security**: 
+  - Cryptographically random OTPs (`secrets.randbelow`)
+  - SHA-256 hashed OTPs stored with 10-minute expiry
+  - Rate limiting: 10 requests/hour, 3 verification attempts max
+  - HttpOnly, `SameSite=Lax` signed session cookie (30-day expiry)
+  - Rate-limited `POST /auth/logout` and `GET /auth/me`
+- **Email Sender**: Resend HTTPS API (`RESEND_API_KEY`, `EMAIL_FROM`) — works on cloud hosts that restrict SMTP ports
+- **Dev Preview**: `DEV_OTP_PREVIEW=true` returns OTP in response (local dev only, never in production)
+
+---
+
+## 📄 Resume Upload & Parsing (`app/resume_parser.py`)
+
+- **Upload**: `POST /resume/parse` accepts `.pdf`, `.txt`, `.md` (max 10MB)
+- **Text Input**: `POST /resume/parse-text` accepts raw resume text
+- **Parsers**: 
+  - `pypdf` primary (lightweight)
+  - `pdfplumber` fallback for complex PDFs
+  - Graceful error messages for scanned/empty PDFs
+- **Structured Extraction** (`ParsedCandidateProfile`):
+  - Target roles, skills, experience highlights
+  - Preferred locations, remote preference, minimum stipend
+  - Experience years, education, projects, certifications
+- **Auto-populates** search filters & skill tags for immediate matching
+
+---
+
+## 💼 Saved Jobs & Application Tracker
+
+- **Endpoints**: `GET/POST/PATCH/DELETE /applications`
+- **Pipeline Stages**: `saved` → `applied` → `interviewing` → `offer` / `rejected` / `withdrawn`
+- **Features**:
+  - Stage filters/tabs with counts
+  - Quick status changes via dropdown
+  - Notes editing with timestamps
+  - Cover letter & resume version tracking
+- **User-scoped**: All data tied to authenticated email via session cookie
+
+---
+
+## 🎯 Match Score Breakdown & Skill-Gap Roadmap
+
+**Endpoint**: `POST /search/breakdown` (or enable **Recruiter Mode** in UI)
+
+**Transparent Breakdown**:
+| Component | Description |
+|-----------|-------------|
+| **Semantic Similarity** | Cosine similarity score (0–100%) |
+| **Skill Overlap %** | Matched skills / total required skills |
+| **Matched Skills** | Green badges with "Matched" label |
+| **Missing Skills** | Ordered learning roadmap with importance (Critical/Important/Nice-to-have) |
+| **Learning Roadmap** | #1, #2, #3 order + mini-project idea + practice resources per skill |
+| **Filter Alignment** | Remote, stipend, experience level, location match booleans |
+
+**UI**: "Breakdown" button on each job card opens modal with visual score circles, progress bars, skill tags, and ordered roadmap.
+
+---
+
+## 🎮 One-Click Demo Presets (`GET /demo/presets`)
+
+Three realistic, pre-filled candidate profiles for instant testing:
+
+| Preset | Target Roles | Key Skills | Stipend |
+|--------|--------------|------------|---------|
+| **ML / AI Intern** | ML Engineer Intern, AI Research Intern | Python, PyTorch, TensorFlow, JAX, Kubernetes, AWS, Transformers | $8,000/mo |
+| **Backend / Systems Intern** | Backend Engineer, Platform Engineer | Go, Python, Java, PostgreSQL, Redis, Kafka, Kubernetes, gRPC | $7,500/mo |
+| **Data / Quant Intern** | Data Science, Quant Research | Python, R, SQL, PyTorch, XGBoost, Spark, Airflow, Time Series | $7,000/mo |
+
+**One click** loads resume text, skills, filters, and stipend — instant matching demo.
+
+---
+
+## 🕵️ Recruiter / Interview Transparency Mode
+
+**Toggle** in sidebar (🔍 Recruiter Mode) exposes engineering internals:
+
+| Panel | Details |
+|-------|---------|
+| **Retrieval** | Candidate count, vector/keyword top-K, RRF k, filter clauses, per-stage latency |
+| **Agent Tools** | Tool name, arguments, result summary, latency, token count |
+| **Search Transparency** | Vector top-K, keyword top-K, RRF k, rerank enabled, filter clauses |
+
+**Use Case**: Recruiters/interviewers can audit exactly *why* a candidate matched — full traceability.
+
+---
+
+## 🎨 High-Craft Professional UI (`static/index.html`)
+
+- **Design**: Editorial-grade SaaS interface — crisp typography (Inter + JetBrains Mono), high-contrast neutral surfaces, subtle accent tokens, generous spacing
+- **Responsive**: Sidebar drawer (mobile), 3-column grid (desktop), floating chat panel
+- **Components**:
+  - Resume panel (paste/upload + skill tags)
+  - Search panel (NL query + filters)
+  - Results grid (match %, location, stipend, skills, match reasons, apply/breakdown)
+  - Chat panel (floating/embedded, streaming responses, source citations)
+  - Application modal (stage dropdown, notes, timestamps)
+  - Breakdown modal (score circles, progress bars, skill tags, roadmap)
+  - Transparency panel (recruiter mode)
+  - Toast notifications (success/error/warning/info)
+  - Loading skeletons, empty states, error states
+- **Accessible**: ARIA labels, keyboard navigation, focus management, dark mode support
+- **Zero clutter**: No "AI slop" styling — clean, professional, editorial
 
 ---
 
@@ -252,9 +366,11 @@ internship-matcher/
 ### 5. Frontend (`static/index.html`)
 - **Resume Panel**: Paste/upload → skill extraction → skill tags
 - **Search Panel**: Natural language query + filters (remote, stipend, skills, experience)
-- **Results Grid**: Match %, location, stipend, skills, match reasons, apply button
-- **Chat Panel**: Floating/embedded career assistant with streaming responses
+- **Results Grid**: Match %, location, stipend, skills, match reasons, apply/breakdown buttons
+- **Chat Panel**: Floating/embedded career assistant with streaming responses, source citations
 - **Application Modal**: Track status (saved/applied/interviewing/offer/rejected/withdrawn)
+- **Breakdown Modal**: Score circles, progress bars, skill tags, ordered roadmap
+- **Transparency Panel**: Recruiter mode retrieval/agent details
 - **Accessible**: ARIA labels, keyboard navigation, dark mode support
 
 ### 6. Evaluation (`scripts/eval.py`, `data/golden_eval.jsonl`)
@@ -298,6 +414,7 @@ python scripts/eval.py --offline-fallback --limit 10
 - **Pydantic Settings**: Validates required vars at startup, masks secrets in logs
 - **Supabase**: Use connection pooling (`pooler.supabase.com`) with `asyncpg`
 - **Rate Limiting**: Built-in (60 req/min default) via middleware
+- **Session Cookies**: HttpOnly, `SameSite=Lax`, signed with `SECRET_KEY`
 
 ---
 
@@ -326,7 +443,7 @@ pytest --cov=app --cov=scripts tests/
 - Cache hit/miss behavior
 - Search fusion + re-ranking
 - Agent tool calling + conversation persistence
-- API endpoint contracts
+- API endpoint contracts (auth, resume, search, applications, demo, recruiter)
 - Evaluation metrics (Recall, NDCG, MRR)
 
 ---
@@ -339,7 +456,7 @@ pytest --cov=app --cov=scripts tests/
 2. **Render**: New Web Service → connect GitHub repo
    - Build: `pip install -r requirements.txt && pip install sentence-transformers`
    - Start: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-   - Env vars: `DATABASE_URL`, `NVIDIA_API_KEY`, `NVIDIA_BASE_URL`, `SECRET_KEY`, `APP_ENV=production`
+   - Env vars: `DATABASE_URL`, `NVIDIA_API_KEY`, `NVIDIA_BASE_URL`, `SECRET_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`, `APP_ENV=production`
 3. **Auto-deploys** on push to `main`
 
 ### Docker (Optional)
