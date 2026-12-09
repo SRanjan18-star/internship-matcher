@@ -393,6 +393,63 @@ class User(Base):
 
 
 # ---------------------------------------------------------------------------
+# OTP Verification Table
+# ---------------------------------------------------------------------------
+class OTPVerification(Base):
+    """OTP verification records for email authentication."""
+
+    __tablename__ = "otp_verifications"
+    __table_args__ = (
+        Index("ix_otp_email", "email"),
+        Index("ix_otp_expires_at", "expires_at"),
+        Index("ix_otp_created_at", "created_at"),
+        {"comment": "OTP verification records for email authentication"},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+    email: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False,
+        index=True,
+        comment="User email address",
+    )
+    otp_hash: Mapped[str] = mapped_column(
+        String(64),  # SHA-256 hex
+        nullable=False,
+        comment="Hashed OTP for verification",
+    )
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        comment="OTP expiry timestamp",
+    )
+    attempts: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        nullable=False,
+        comment="Number of verification attempts",
+    )
+    action: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        comment="Action type: 'request' or 'verify'",
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+        comment="Record creation timestamp",
+    )
+
+    def __repr__(self) -> str:
+        return f"<OTPVerification(email={self.email}, action={self.action})>"
+
+
+# ---------------------------------------------------------------------------
 # Conversations Table (Agent Memory)
 # ---------------------------------------------------------------------------
 class Conversation(Base):

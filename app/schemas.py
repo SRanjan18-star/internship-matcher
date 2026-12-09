@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Literal
 
-from pydantic import BaseModel, Field, HttpUrl
+from pydantic import BaseModel, Field, HttpUrl, EmailStr
 
 
 # ---------------------------------------------------------------------------
@@ -177,6 +177,13 @@ class ApplicationWithJob(ApplicationPublic):
     """Application with job details."""
 
     job: JobPublic
+
+
+class ApplicationsListResponse(BaseModel):
+    """List of applications response."""
+
+    applications: List[ApplicationWithJob]
+    total: int
 
 
 # ---------------------------------------------------------------------------
@@ -393,3 +400,175 @@ class EvalReport(BaseModel):
     aggregate_metrics: EvalMetrics
     per_query_results: List[EvalResult]
     timestamp: datetime
+
+
+# ---------------------------------------------------------------------------
+# Auth Schemas
+# ---------------------------------------------------------------------------
+class OTPRequest(BaseModel):
+    """Request to send OTP."""
+
+    email: EmailStr = Field(..., description="User's email address")
+
+
+class OTPVerify(BaseModel):
+    """Request to verify OTP."""
+
+    email: EmailStr = Field(..., description="User's email address")
+    otp: str = Field(..., min_length=6, max_length=6, pattern=r"^\d{6}$", description="6-digit OTP")
+
+
+class AuthResponse(BaseModel):
+    """Authentication response."""
+
+    success: bool
+    message: str
+    dev_otp_preview: Optional[str] = None  # Only in dev mode with DEV_OTP_PREVIEW=true
+
+
+class MeResponse(BaseModel):
+    """Current user info."""
+
+    email: str
+    user_id: uuid.UUID
+    created_at: datetime
+
+
+# ---------------------------------------------------------------------------
+# Resume Parsing Schemas
+# ---------------------------------------------------------------------------
+class ResumeUploadResponse(BaseModel):
+    """Response from resume parsing."""
+
+    success: bool
+    extracted_text: str
+    parsed_profile: Optional["ParsedCandidateProfile"] = None
+    message: str
+
+
+class ParsedCandidateProfile(BaseModel):
+    """Structured candidate profile extracted from resume."""
+
+    target_roles: List[str] = Field(default_factory=list)
+    skills: List[str] = Field(default_factory=list)
+    experience_highlights: List[str] = Field(default_factory=list)
+    preferred_locations: List[str] = Field(default_factory=list)
+    remote_preference: Optional[bool] = None
+    min_stipend_cents: Optional[int] = None
+    experience_years: Optional[float] = None
+    education: List[str] = Field(default_factory=list)
+    projects: List[str] = Field(default_factory=list)
+    certifications: List[str] = Field(default_factory=list)
+
+
+class ResumeParseRequest(BaseModel):
+    """Request to parse resume text directly."""
+
+    resume_text: str = Field(..., min_length=50, max_length=50000)
+
+
+# ---------------------------------------------------------------------------
+# Match Breakdown & Skill-Gap Schemas
+# ---------------------------------------------------------------------------
+class SkillGapDetail(BaseModel):
+    """Detailed skill gap with learning roadmap."""
+
+    skill: str
+    importance: Literal["critical", "important", "nice-to-have"]
+    matched: bool
+    suggestion: str
+    learning_order: int  # 1, 2, 3...
+    mini_project_idea: Optional[str] = None
+    practice_resources: List[str] = Field(default_factory=list)
+
+
+class MatchBreakdown(BaseModel):
+    """Transparent match score breakdown."""
+
+    semantic_similarity: float = Field(..., ge=0.0, le=1.0)
+    skill_overlap_percentage: float = Field(..., ge=0.0, le=1.0)
+    matched_skills: List[str] = Field(default_factory=list)
+    missing_skills: List[SkillGapDetail] = Field(default_factory=list)
+    filter_alignment: Dict[str, bool] = Field(default_factory=dict)
+    preference_alignment: Dict[str, bool] = Field(default_factory=dict)
+    overall_score: float = Field(..., ge=0.0, le=1.0)
+    match_reasons: List[str] = Field(default_factory=list)
+
+
+class JobWithBreakdown(JobSearchResult):
+    """Job with detailed match breakdown."""
+
+    breakdown: Optional[MatchBreakdown] = None
+
+
+# ---------------------------------------------------------------------------
+# Application Tracking Schemas
+# ---------------------------------------------------------------------------
+class ApplicationListResponse(BaseModel):
+    """List of applications with job details."""
+
+    applications: List["ApplicationWithJob"]
+    total: int
+
+
+class ApplicationStatusUpdate(BaseModel):
+    """Request to update application status."""
+
+    status: ApplicationStatus
+    notes: Optional[str] = None
+
+
+# ---------------------------------------------------------------------------
+# Demo Preset Schemas
+# ---------------------------------------------------------------------------
+class DemoPreset(BaseModel):
+    """One-click demo candidate preset."""
+
+    id: str
+    name: str
+    description: str
+    resume_text: str
+    target_roles: List[str]
+    skills: List[str]
+    preferred_locations: List[str]
+    remote_preference: bool
+    min_stipend_cents: Optional[int] = None
+
+
+# ---------------------------------------------------------------------------
+# Recruiter Mode Schemas
+# ---------------------------------------------------------------------------
+class RecruiterModeConfig(BaseModel):
+    """Recruiter/Interview mode configuration."""
+
+    enabled: bool
+    show_retrieval_details: bool = True
+    show_agent_tools: bool = True
+    show_latency_tokens: bool = True
+
+
+class SearchTransparencyDetail(BaseModel):
+    """Transparent search retrieval details."""
+
+    retrieved_candidate_count: int
+    vector_top_k: int
+    keyword_top_k: int
+    rrf_k: int
+    rerank_enabled: bool
+    filter_clauses_applied: List[str]
+    vector_search_latency_ms: Optional[float] = None
+    keyword_search_latency_ms: Optional[float] = None
+    rerank_latency_ms: Optional[float] = None
+
+
+class AgentTransparencyDetail(BaseModel):
+    """Transparent agent tool calls."""
+
+    tool_calls: List[Dict[str, Any]]
+    total_latency_ms: float
+    total_tokens: Optional[int] = None
+    model_used: str
+
+
+# Update the ApplicationWithJob to include notes and status properly
+# (already defined above, just noting it's used)
