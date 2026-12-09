@@ -1,0 +1,45 @@
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Python
+__pycache__/
+*.py[cod]
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+pip-wheel-metadata/
+
+# Data (large, generated)
+data/raw/
+data/processed/
+*.jsonl
+!data/golden_eval.jsonl
+
+# Logs
+*.log
+logs/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build
+dist/
+build/
+*.egg-info/
+
+# Frontend (if using build step)
+frontend/node_modules/
+frontend/dist/
+frontend/.env

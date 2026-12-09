@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Semantic Internship & Job Matcher with Agentic Career Assistant">
+    <title>Internship Matcher - Find Your Perfect Role</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* ──────────────────────────────────────────────────────────────────────
+           CSS Variables & Reset
+        ────────────────────────────────────────────────────────────────────── */
+        :root {
+            --color-bg: #f8fafc;
+            --color-surface: #ffffff;
+            --color-surface-hover: #f1f5f9;
+            --color-border: #e2e8f0;
+            --color-border-focus: #3b82f6;
+            --color-text: #1e293b;
+            --color-text-muted: #64748b;
+            --color-text-light: #94a3b8;
+            --color-primary: #2563eb;
+            --color-primary-hover: #1d4ed8;
+            --color-primary-light: #dbeafe;
+            --color-success: #059669;
+            --color-success-light: #d1fae5;
+            --color-warning: #d97706;
+            --color-warning-light: #fef3c7;
+            --color-error: #dc2626;
+            --color-error-light: #fee2e2;
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+            --radius-sm: 6px;
+            --radius-md: 8px;
+            --radius-lg: 12px;
+            --transition: 150ms ease;
+            --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+            --container-max: 1200px;
+            --sidebar-width: 380px;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --color-bg: #0f172a;
+                --color-surface: #1e293b;
+                --color-surface-hover: #334155;
+                --color-border: #334155;
+                --color-text: #f1f5f9;
+                --color-text-muted: #94a3b8;
+                --color-text-light: #64748b;
+                --color-primary: #3b82f6;
+                --color-primary-hover: #60a5fa;
+                --color-primary-light: #1e3a5f;
+                --color-success-light: #064e3b;
+                --color-warning-light: #78350f;
+                --color-error-light: #7f1d1d;
+            }
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html { font-size: 16px; -webkit-font-smoothing: antialiased; }
+        body {
+            font-family: var(--font-sans);
+            background: var(--color-bg);
+            color: var(--color-text);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+        a { color: var(--color-primary); text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        button { font-family: inherit; cursor: pointer; border: none; background: none; }
+        input, textarea, select { font-family: inherit; font-size: 1rem; }
+        img { max-width: 100%; height: auto; display: block; }
+        ul, ol { list-style: none; }
+        .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+        /* ──────────────────────────────────────────────────────────────────────
+           Layout
+        ────────────────────────────────────────────────────────────────────── */
+        .app-layout {
+            display: grid;
+            grid-template-columns: 1fr;
+            min-height: 100vh;
+        }
+
+        @media (min-width: 1024px) {
+            .app-layout {
+                grid-template-columns: var(--sidebar-width) 1fr;
+            }
+        }
+
+        /* ──────────────────────────────────────────────────────────────────────
+           Header
+        ────────────────────────────────────────────────────────────────────── */
+        .header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: var(--color-surface);
+            border-bottom: 1px solid var(--color-border);
+            padding: 1rem 1.5rem;
+        }
+
+        @media (min-width: 1024px) {
+            .header {
+                grid-column: 1 / -1;
+            }
+        }
+
+        .header-inner {
+            max-width: var(--container-max);
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 700;
+            font-size: 1.25rem;
+            color: var(--color-text);
+        }
+
+        .logo svg { width: 32px; height: 32px; color: var(--color-primary); }
+
+        .header-actions { display: flex; align-items: center; gap: 0.75rem; }
+
+        /* ──────────────────────────────────────────────────────────────────────
+           Sidebar (Filters + Resume)
+        ────────────────────────────────────────────────────────────────────── */
+        .sidebar {
+            background: var(--color-surface);
+            border-right: 1px solid var(--color-border);
+            padding: 1.5rem;
+            overflow-y: auto;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+
+        @media (max-width: 1023px) {
+            .sidebar {
+                position: fixed;
+                left: -100%;
+                width: 100%;
+                max-width: 380px;
+                height: 100vh;
+                z-index: 200;
+                transition: left var(--transition);
+                box-shadow: var(--shadow-lg);
+            }
+            .sidebar.open { left: 0; }
+        }
+
+        .sidebar-section { margin-bottom: 2rem; }
+        .sidebar-section:last-child { margin-bottom: 0; }
+
+        .section-title {
+            font-size: 0.875rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--color-text-muted);
+            margin-bottom: 1rem;
+        }
+
+        /* ──────────────────────────────────────────────────────────────────────
+           Form Elements
+        ────────────────────────────────────────────────────────────────────── */
+        .form-group { margin-bottom: 1rem; }
+        .form-label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--color-text);
+            margin-bottom: 0.5rem;
+        }
+        .form-input,
+        .form-textarea,
+        .form-select {
+            width: 100%;
+            padding: 0.625rem 0.875rem;
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-md);
+            background: var(--color-surface);
+            color: var(--color-text);
+            transition: border-color var(--transition), box-shadow var(--transition);
+        }
+        .form-input:focus,
+        .form-textarea:focus,
+        .form-select:focus {
+            outline: none;
+            border-color: var(--color-border-focus);
+            box-shadow: 0 0 0 3px var(--color-primary-light);
+        }
+        .form-input::placeholder,
+        .form-textarea::placeholder { color: var(--color-text-light); }
+        .form-textarea { min-height: 100px; resize: vertical; }
+        .form-help { font-size: 0.75rem; color: var(--color-text-muted); margin-top: 0.25rem; }
+
+        .checkbox-group { display: flex; flex-direction: column; gap: 0.5rem; }
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.875rem;
+            cursor: pointer;
+        }
+        .checkbox-label input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            accent-color: var(--color-primary);
+        }
+
+        .skills-input {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.375rem;
+            padding: 0.5rem;
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-md);
+            background: var(--color-surface);
+            min-height: 42px;
+        }
+        .skills-input:focus-within { border-color: var(--color-border-focus); box-shadow: 0 0 0 3px var(--color-primary-light); }
+        .skill-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.25rem 0.5rem;
+            background: var(--color-primary-light);
+            color: var(--color-primary);
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        .skill-tag button {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            color: inherit;
+            opacity: 0.7;
+        }
+        .skill-tag button:hover { opacity: 1; background: var(--color-primary); color: white; }
+        .skill-input-field {
+            flex: 1;
+            min-width: 120px;
+            border: none;
+            background: transparent;
+            padding: 0.125rem 0;
+            outline: none;
+        }
+
+        /* ──────────────────────────────────────────────────────────────────────
+           Buttons
+        ────────────────────────────────────────────────────────────────────── */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.625rem 1.25rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            border-radius: var(--radius-md);
+            transition: all var(--transition);
+            white-space: nowrap;
+        }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-primary {
+            background: var(--color-primary);
+            color: white;
+        }
+        .btn-primary:hover:not(:disabled) { background: var(--color-primary-hover); }
+        .btn-secondary {
+            background: var(--color-surface);
+            color: var(--color-text);
+            border: 1px solid var(--color-border);
+        }
+        .btn-secondary:hover:not(:disabled) { background: var(--color-surface-hover); }
+        .btn-ghost {
+            background: transparent;
+            color: var(--color-text-muted);
+        }
+        .btn-ghost:hover:not(:disabled) { background: var(--color-surface-hover); color: var(--color-text); }
+        .btn-sm { padding: 0.375rem 0.75rem; font-size: 0.8125rem; }
+        .btn-lg { padding: 0.875rem 1.5rem; font-size: 1rem; }
+        .btn-icon { padding: 0.5rem; }
+
+        /* ──────────────────────────────────────────────────────────────────────
+           Main Content
+        ────────────────────────────────────────────────────────────────────── */
+        .main-content {
+            padding: 1.5rem;
+            max-width: calc(var(--container-max) - var(--sidebar-width));
+            margin-left: auto;
+        }
+
+        @media (max-width: 1023px) {
+            .main-content { max-width: 100%; }
+        }
+
+        .page-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+        .page-title { font-size: 1.5rem; font-weight: 700; }
+        .page-subtitle { color: var(--color-text-muted); margin-top: 0.25rem; }
+
+        /* ──────────────────────────────────────────────────────────────────────
+           Job Cards
+        ────────────────────────────────────────────────────────────────────── */
+        .jobs-grid { display: grid; gap: 1rem; }
+        @media (min-width: 768px) { .jobs-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (min-width: 1200px) { .jobs-grid { grid-template-columns: repeat(3, 1fr); } }
+
+        .job-card {
+            background: var(--color-surface);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-lg);
+            padding: 1.25rem;
+            transition: box-shadow var(--transition), border-color var(--transition);
+        }
+        .job-card:hover { box-shadow: var(--shadow-md); border-color: var(--color-primary-light); }
+        .job-card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 0.75rem; }
+        .job-title { font-size: 1.125rem; font-weight: 600; color: var(--color-text); line-height: 1.3; }
+        .job-company { font-size: 0.875rem; color: var(--color-text-muted); font-weight: 500; }
+        .job-score { font-size: 0.75rem; font-weight: 600; color: var(--color-primary); background: var(--color-primary-light); padding: 0.25rem 0.5rem; border-radius: 999px; white-space: nowrap; }
+        .job-meta { display: flex; flex-wrap: wrap; gap: 0.75rem; font-size: 0.8125rem; color: var(--color-text-muted); margin-bottom: 0.75rem; }
+        .job-meta-item { display: flex; align-items: center; gap: 0.375rem; }
+        .job-meta-item svg { width: 16px; height: 16px; opacity: 0.7; }
+        .job-skills { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-bottom: 1rem; }
+        .job-skill { padding: 0.25rem 0.625rem; background: var(--color-surface-hover); border: 1px solid var(--color-border); border-radius: 999px; font-size: 0.75rem; color: var(--color-text); }
+        .job-actions { display: flex; gap: 0.5rem; padding-top: 1rem; border-top: 1px solid var(--color-border); }
+
+        /* ──────────────────────────────────────────────────────────────────────
+           Chat Panel
+        ────────────────────────────────────────────────────────────────────── */
+        .chat-panel {
+            position: fixed;
+            bottom: 0;
+            right: 0;
+            left: 0;
+            max-width: var(--sidebar-width);
+            margin-left: auto;
+            background: var(--color-surface);
+            border-top: 1px solid var(--color-border);
+            border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+            box-shadow: 0 -4px 20px rgb(0 0 0 / 0.1);
+            z-index: 150;
+            display: flex;
+            flex-direction: column;
+            height: 400px;
+            transform: translateY(calc(100% - 56px));
+            transition: transform var(--transition);
+        }
+        @media (min-width: 1024px) {
+            .chat-panel {
+                bottom: 1.5rem;
+                right: 1.5rem;
+                left: auto;
+                max-width: 380px;
+                margin-left: 0;
+                border-radius: var(--radius-lg);
+                border: 1px solid var(--color-border);
+                border-top: none;
+                transform: translateY(0);
+            }
+        }
+        .chat-panel.open { transform: translateY(0); }
+        .chat-header { display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 1rem; background: var(--color-surface); border-bottom: 1px solid var(--color-border); border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+        .chat-title { font-weight: 600; font-size: 0.875rem; }
+        .chat-messages { flex: 1; overflow-y: auto; padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem; }
+        .chat-message { display: flex; gap: 0.5rem; max-width: 85%; }
+        .chat-message.user { align-self: flex-end; flex-direction: row-reverse; }
+        .chat-message.assistant { align-self: flex-start; }
+        .chat-bubble { padding: 0.75rem 1rem; border-radius: var(--radius-lg); font-size: 0.875rem; line-height: 1.5; }
+        .chat-message.user .chat-bubble { background: var(--color-primary); color: white; border-bottom-right-radius: 4px; }
+        .chat-message.assistant .chat-bubble { background: var(--color-surface-hover); color: var(--color-text); border-bottom-left-radius: 4px; }
+        .chat-bubble .sources { margin-top: 0.5rem; font-size: 0.75rem; opacity: 0.7; }
+        .chat-input-area { padding: 0.75rem 1rem; border-top: 1px solid var(--color-border); display: flex; gap: 0.5rem; }
+        .chat-input { flex: 1; padding: 0.625rem 0.875rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); }
+        .chat-input:focus { outline: none; border-color: var(--color-border-focus); box-shadow: 0 0 0 3px var(--color-primary-light); }
+
+        /* ──────────────────────────────────────────────────────────────────────
+           Modal
+        ────────────────────────────────────────────────────────────────────── */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            z-index: 300;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity var(--transition), visibility var(--transition);
+        }
+        .modal-overlay.open { opacity: 1; visibility: visible; }
+        .modal {
+            background: var(--color-surface);
+            border-radius: var(--radius-lg);
+            max-width: 500px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow-lg);
+            transform: scale(0.95);
+            transition: transform var(--transition);
+        }
+        .modal-overlay.open .modal { transform: scale(1); }
+        .modal-header { display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.25rem; border-bottom: 1px solid var(--color-border); }
+        .modal-title { font-size: 1.125rem; font-weight: 600; }
+        .modal-close { padding: 0.5rem; color: var(--color-text-muted); }
+        .modal-close:hover { color: var(--color-text); background: var(--color-surface-hover); border-radius: var(--radius-sm); }
+        .modal-body { padding: 1.25rem; }
+        .modal-footer { display: flex; justify-content: flex-end; gap: 0.5rem; padding: 1rem 1.25rem; border-top: 1px solid var(--color-border); }
+
+        /* ──────────────────────────────────────────────────────────────────────
+           States
+        ────────────────────────────────────────────────────────────────────── */
+        .empty-state { text-align: center; padding: 3rem 1.5rem; color: var(--color-text-muted); }
+        .empty-state svg { width: 64px; height: 64px; margin-bottom: 1rem; opacity: 0.5; }
+        .empty-state h3 { font-size: 1.125rem; font-weight: 600; color: var(--color-text); margin-bottom: 0.5rem; }
+        .loading-state { display: flex; flex-direction: column; align-items: center; padding: 3rem 1.5rem; gap: 1rem; color: var(--color-text-muted); }
+        .spinner { width: 32px; height: 32px; border: 3px solid var(--color-border); border-top-color: var(--color-primary); border-radius: 50%; animation: spin 0.8s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .error-state { text-align: center; padding: 2rem 1.5rem; color: var(--color-error); }
+        .error-state svg { width: 48px; height: 48px; margin-bottom: 1rem; }
+        .error-state h3 { font-size: 1.125rem; font-weight: 600; margin-bottom: 0.5rem; }
+
+        /* ──────────────────────────────────────────────────────────────────────
+           Application Status Badge
+        ────────────────────────────────────────────────────────────────────── */
+        .status-badge { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.25rem 0.625rem; border-radius: 999px; font-size: 0.75rem; font-weight: 500; }
+        .status-saved { background: var(--color-primary-light); color: var(--color-primary); }
+        .status-applied { background: #dbeafe; color: #1d4ed8; }
+        .status-interviewing { background: #fef3c7; color: #b45309; }
+        .status-offer { background: #d1fae5; color: #065f46; }
+        .status-rejected { background: #fee2e2; color: #991b1b; }
+        .status-withdrawn { background: #f1f5f9; color: #475569; }
+
+        /* ──────────────────────────────────────────────────────────────────────
+           Toast Notifications
+        ────────────────────────────────────────────────────────────────────── */
+        .toast-container { position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 400; display: flex; flex-direction: column; gap: 0.5rem; }
+        .toast { display: flex; align-items: center; gap: 0.75rem; padding: 1rem 1.25rem; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); min-width: 280px; max-width: 400px; animation: slideIn 0.3s ease; }
+        @keyframes slideIn { from { opacity: 0; transform: translateX(100%); } to { opacity: 1; transform: translateX(0); } }
+        .toast.success { border-left: 4px solid var(--color-success); }
+        .toast.error { border-left: 4px solid var(--color-error); }
+        .toast.warning { border-left: 4px solid var(--color-warning); }
+        .toast.info { border-left: 4px solid var(--color-primary); }
+        .toast-icon { flex-shrink: 0; }
+        .toast-message { flex: 1; font-size: 0.875rem; }
+        .toast-close { color: var(--color-text-muted); padding: 0.25rem; }
+
+        /* ──────────────────────────────────────────────────────────────────────
+           Mobile Menu Toggle
+        ────────────────────────────────────────────────────────────────────── */
+        .menu-toggle { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: var(--radius-md); color: var(--color-text); }
+        .menu-toggle:hover { background: var(--color-surface-hover); }
+        @media (min-width: 1024px) { .menu-toggle { display: none; } }
+
+        /* ──────────────────────────────────────────────────────────────────────
+           Utility
+        ────────────────────────────────────────────────────────────────────── */
+        .hidden { display: none !important; }
+        .flex { display: flex; }
+        .items-center { align-items: center; }
+        .justify-between { justify-content: space-between; }
+        .gap-1 { gap: 0.25rem; }
+        .gap-2 { gap: 0.5rem; }
+        .gap-3 { gap: 0.75rem; }
+        .gap-4 { gap: 1rem; }
+        .w-full { width: 100%; }
+        .text-sm { font-size: 0.875rem; }
+        .text-xs { font-size: 0.75rem; }
+        .font-medium { font-weight: 500; }
+        .font-semibold { font-weight: 600; }
+        .text-muted { color: var(--color-text-muted); }
+    </style>
+</head>
+<body>
+    <div class="app-layout">
+        <!-- Header -->
+        <header class="header" role="banner">
+            <div class="header-inner">
+                <a href="/" class="logo" aria-label="Internship Matcher Home">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
+                    Internship Matcher
+                </a>
+                <div class="header-actions">
+                    <button class="menu-toggle" id="menuToggle" aria-label="Open filters" aria-expanded="false">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Sidebar Overlay for Mobile -->
+        <div class="sidebar-overlay hidden" id="sidebarOverlay" aria-hidden="true"></div>
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar" role="complementary" aria-label="Search filters and resume">
+            <!-- Resume Section -->
+            <section class="sidebar-section" aria-labelledby="resume-title">
+                <h2 class="section-title" id="resume-title">Resume</h2>
+                <div class="form-group">
+                    <label class="form-label" for="resumeInput">Paste Resume Text</label>
+                    <textarea class="form-textarea" id="resumeInput" placeholder="Paste your resume here for skill gap analysis..." aria-describedby="resumeHelp"></textarea>
+                    <p class="form-help" id="resumeHelp">Used for skill gap analysis and personalized recommendations.</p>
+                </div>
+                <button class="btn btn-primary w-full" id="analyzeResumeBtn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"></path></svg>
+                    Analyze Resume
+                </button>
+            </section>
+
+            <!-- Search Filters -->
+            <section class="sidebar-section" aria-labelledby="filters-title">
+                <h2 class="section-title" id="filters-title">Filters</h2>
+
+                <div class="form-group">
+                    <label class="form-label" for="queryInput">Search Query</label>
+                    <input type="text" class="form-input" id="queryInput" placeholder="e.g., ML internship remote $5000/month" aria-describedby="queryHelp">
+                    <p class="form-help" id="queryHelp">Natural language query. Combine role, location, stipend, skills.</p>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="remoteOnly">Remote Only</label>
+                    <div class="checkbox-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="remoteOnly" name="remoteOnly">
+                            <span>Remote-only positions</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="minStipend">Min Monthly Stipend (USD)</label>
+                    <input type="number" class="form-input" id="minStipend" placeholder="5000" min="0" step="500" aria-describedby="stipendHelp">
+                    <p class="form-help" id="stipendHelp">Monthly stipend in USD. Leave empty for no minimum.</p>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Required Skills</label>
+                    <div class="skills-input" id="skillsInput" role="listbox" aria-label="Required skills">
+                        <input type="text" class="skill-input-field" id="skillInputField" placeholder="Add skill (press Enter)" aria-label="Add skill">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="experienceLevel">Experience Level</label>
+                    <select class="form-select" id="experienceLevel" multiple aria-label="Experience levels">
+                        <option value="intern">Intern</option>
+                        <option value="entry">Entry</option>
+                        <option value="new_grad">New Grad</option>
+                        <option value="junior">Junior</option>
+                        <option value="mid">Mid</option>
+                        <option value="senior">Senior</option>
+                    </select>
+                </div>
+
+                <button class="btn btn-primary w-full" id="searchBtn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    Search Jobs
+                </button>
+            </section>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content" role="main">
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Job Matches</h1>
+                    <p class="page-subtitle" id="resultsSubtitle">Configure filters and search to find matching roles</p>
+                </div>
+            </div>
+
+            <!-- Results Area -->
+            <div id="resultsArea">
+                <!-- Empty State -->
+                <div class="empty-state" id="emptyState">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
+                    <h3>No results yet</h3>
+                    <p>Add your resume, set filters, and search to find matching internships and jobs.</p>
+                </div>
+
+                <!-- Loading State -->
+                <div class="loading-state hidden" id="loadingState">
+                    <div class="spinner" aria-hidden="true"></div>
+                    <p>Searching for matching roles...</p>
+                </div>
+
+                <!-- Error State -->
+                <div class="error-state hidden" id="errorState">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" /></svg>
+                    <h3 id="errorTitle">Search failed</h3>
+                    <p id="errorMessage">Something went wrong. Please try again.</p>
+                    <button class="btn btn-secondary mt-3" id="retryBtn">Try Again</button>
+                </div>
+
+                <!-- Results Grid -->
+                <div class="jobs-grid hidden" id="jobsGrid" role="list" aria-label="Job matches"></div>
+
+                <!-- Pagination (future) -->
+                <div class="flex justify-center gap-2 mt-4 hidden" id="pagination"></div>
+            </div>
+        </main>
+
+        <!-- Chat Panel -->
+        <aside class="chat-panel" id="chatPanel" role="dialog" aria-label="Career Assistant" aria-hidden="true">
+            <div class="chat-header">
+                <h2 class="chat-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2z"></path></svg>
+                    Career Assistant
+                </h2>
+                <button class="btn-ghost modal-close" id="chatClose" aria-label="Close chat">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+            <div class="chat-messages" id="chatMessages" role="log" aria-live="polite">
+                <!-- Welcome message -->
+                <div class="chat-message assistant">
+                    <div class="chat-bubble">
+                        Hi! I'm your career assistant. I can help you:
+                        <ul style="margin-top: 0.5rem; padding-left: 1.25rem; font-size: 0.8125rem;">
+                            <li>Search for internships &amp; jobs</li>
+                            <li>Analyze your resume for skill gaps</li>
+                            <li>Track application statuses</li>
+                        </ul>
+                        Try asking: <em>"Find ML internships remote with $5000/month stipend"</em>
+                    </div>
+                </div>
+            </div>
+            <div class="chat-input-area">
+                <input type="text" class="chat-input" id="chatInput" placeholder="Ask me anything..." aria-label="Chat message">
+                <button class="btn btn-primary btn-icon" id="chatSendBtn" aria-label="Send message">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Chat Toggle Button (Mobile) -->
+        <button class="btn btn-primary fixed bottom-4 right-4 z-50 hidden md:hidden" id="chatToggle" aria-label="Open career assistant">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2z"></path></svg>
+        </button>
+
+        <!-- Resume Analysis Modal -->
+        <div class="modal-overlay" id="resumeModal" role="dialog" aria-modal="true" aria-labelledby="resumeModalTitle" aria-hidden="true">
+            <div class="modal">
+                <div class="modal-header">
+                    <h2 class="modal-title" id="resumeModalTitle">Resume Analysis</h2>
+                    <button class="modal-close" id="resumeModalClose" aria-label="Close">&times;</button>
+                </div>
+                <div class="modal-body" id="resumeModalBody">
+                    <div class="empty-state">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V8.25m0-2.25H4.875a.75.75 0 00-.75.75v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V6.108c0-.506-.313-.956-.75-1.124" /></svg>
+                        <h3>No analysis yet</h3>
+                        <p>Paste your resume in the sidebar and click "Analyze Resume"</p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" id="resumeModalCloseBtn">Close</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Application Status Modal -->
+        <div class="modal-overlay" id="appModal" role="dialog" aria-modal="true" aria-labelledby="appModalTitle" aria-hidden="true">
+            <div class="modal">
+                <div class="modal-header">
+                    <h2 class="modal-title" id="appModalTitle">Update Application Status</h2>
+                    <button class="modal-close" id="appModalClose" aria-label="Close">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label class="form-label" for="appStatusSelect">Status</label>
+                        <select class="form-select" id="appStatusSelect">
+                            <option value="saved">Saved</option>
+                            <option value="applied">Applied</option>
+                            <option value="interviewing">Interviewing</option>
+                            <option value="offer">Offer</option>
+                            <option value="rejected">Rejected</option>
+                            <option value="withdrawn">Withdrawn</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="appNotes">Notes</label>
+                        <textarea class="form-textarea" id="appNotes" placeholder="Optional notes..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" id="appModalCancel">Cancel</button>
+                    <button class="btn btn-primary" id="appModalSave">Save</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast Container -->
+        <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+    </div>
+
+    <script>
+        // ──────────────────────────────────────────────────────────────────────
+        // Configuration & State
+        // ──────────────────────────────────────────────────────────────────────
+        const API_BASE = '/api/v1';
+        const SESSION_ID = 'session_' + Math.random().toString(36).substr(2, 9);
+
+        let state = {
+            jobs: [],
+            selectedJobId: null,
+            resumeSkills: [],
+            chatHistory: [],
+            isSearching: false,
+        };
+
+        // ──────────────────────────────────────────────────────────────────────
+        // DOM Elements
+        // ──────────────────────────────────────────────────────────────────────
+        const els = {
+            // Sidebar
+            sidebar: document.getElementById('sidebar'),
+            sidebarOverlay: document.getElementById('sidebarOverlay'),
+            menuToggle: document.getElementById('menuToggle'),
+            queryInput: document.getElementById('queryInput'),
+            remoteOnly: document.getElementById('remoteOnly'),
+            minStipend: document.getElementById('minStipend'),
+            skillsInput: document.getElementById('skillsInput'),
+            skillInputField: document.getElementById('skillInputField'),
+            experienceLevel: document.getElementById('experienceLevel'),
+            resumeInput: document.getElementById('resumeInput'),
+            searchBtn: document.getElementById('searchBtn'),
+            analyzeResumeBtn: document.getElementById('analyzeResumeBtn'),
+
+            // Main
+            emptyState: document.getElementById('emptyState'),
+            loadingState: document.getElementById('loadingState'),
+            errorState: document.getElementById('errorState'),
+            errorTitle: document.getElementById('errorTitle'),
+            errorMessage: document.getElementById('errorMessage'),
+            retryBtn: document.getElementById('retryBtn'),
+            jobsGrid: document.getElementById('jobsGrid'),
+            resultsSubtitle: document.getElementById('resultsSubtitle'),
+
+            // Chat
+            chatPanel: document.getElementById('chatPanel'),
+            chatToggle: document.getElementById('chatToggle'),
+            chatClose: document.getElementById('chatClose'),
+            chatMessages: document.getElementById('chatMessages'),
+            chatInput: document.getElementById('chatInput'),
+            chatSendBtn: document.getElementById('chatSendBtn'),
+
+            // Modals
+            resumeModal: document.getElementById('resumeModal'),
+            resumeModalClose: document.getElementById('resumeModalClose'),
+            resumeModalCloseBtn: document.getElementById('resumeModalCloseBtn'),
+            resumeModalBody: document.getElementById('resumeModalBody'),
+            appModal: document.getElementById('appModal'),
+            appModalClose: document.getElementById('appModalClose'),
+            appModalCancel: document.getElementById('appModalCancel'),
+            appModalSave: document.getElementById('appModalSave'),
+            appStatusSelect: document.getElementById('appStatusSelect'),
+            appNotes: document.getElementById('appNotes'),
+
+            // Toast
+            toastContainer: document.getElementById('toastContainer'),
+        };
+
+        // ──────────────────────────────────────────────────────────────────────
+        // Utility Functions
+        // ──────────────────────────────────────────────────────────────────────
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            const icons = {
+                success: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>',
+                error: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>',
+                warning: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>',
+                info: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>',
+            };
+            toast.innerHTML = `
+                <span class="toast-icon">${icons[type] || icons.info}</span>
+                <span class="toast-message">${message}</span>
+                <button class="toast-close" aria-label="Dismiss">&times;</button>
+            `;
+            toast.querySelector('.toast-close').addEventListener('click', () => toast.remove());
+            els.toastContainer.appendChild(toast);
+            setTimeout(() => toast.remove(), 5000);
+        }
+
+        function setLoading(loading) {
+            state.isSearching = loading;
+            els.searchBtn.disabled = loading;
+            els.searchBtn.innerHTML = loading
+                ? '<div class="spinner" style="width:16px;height:16px;border-width:2px"></div> Searching...'
+                : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg> Search Jobs';
+        }
+
+        function showState(stateName) {
+            ['emptyState', 'loadingState', 'errorState', 'jobsGrid'].forEach(id => {
+                els[id].classList.toggle('hidden', id !== stateName);
+            });
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // ──────────────────────────────────────────────────────────────────────
+        // Skills Input Handling
+        // ──────────────────────────────────────────────────────────────────────
+        function renderSkills() {
+            const container = els.skillsInput;
+            const inputField = els.skillInputField;
+            // Remove existing tags (keep input field)
+            container.querySelectorAll('.skill-tag').forEach(el => el.remove());
+            state.resumeSkills.forEach(skill => {
+                const tag = document.createElement('span');
+                tag.className = 'skill-tag';
+                tag.setAttribute('role', 'option');
+                tag.innerHTML = `
+                    ${escapeHtml(skill)}
+                    <button type="button" aria-label="Remove ${skill}" data-skill="${skill}">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                    </button>
+                `;
+                container.insertBefore(tag, inputField);
+            });
+            // Add click handlers for remove buttons
+            container.querySelectorAll('.skill-tag button').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const skill = btn.dataset.skill;
+                    state.resumeSkills = state.resumeSkills.filter(s => s !== skill);
+                    renderSkills();
+                });
+            });
+        }
+
+        function addSkill(skill) {
+            skill = skill.trim().toLowerCase();
+            if (skill && skill.length > 1 && !state.resumeSkills.includes(skill)) {
+                state.resumeSkills.push(skill);
+                renderSkills();
+            }
+        }
+
+        els.skillInputField.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && e.target.value.trim()) {
+                e.preventDefault();
+                addSkill(e.target.value);
+                e.target.value = '';
+            }
+        });
+
+        els.skillInputField.addEventListener('blur', (e) => {
+            if (e.target.value.trim()) {
+                addSkill(e.target.value);
+                e.target.value = '';
+            }
+        });
+
+        // ──────────────────────────────────────────────────────────────────────
+        // API Calls
+        // ──────────────────────────────────────────────────────────────────────
+        async function apiRequest(endpoint, options = {}) {
+            const response = await fetch(`${API_BASE}${endpoint}`, {
+                headers: { 'Content-Type': 'application/json', ...options.headers },
+                ...options,
+            });
+            if (!response.ok) {
+                const error = await response.json().catch(() => ({ detail: 'Request failed' }));
+                throw new Error(error.detail || `HTTP ${response.status}`);
+            }
+            return response.json();
+        }
+
+        async function searchJobs() {
+            const query = els.queryInput.value.trim();
+            if (!query) {
+                showToast('Please enter a search query', 'warning');
+                return;
+            }
+
+            setLoading(true);
+            showState('loadingState');
+
+            try {
+                const payload = {
+                    query,
+                    filters: {
+                        is_remote: els.remoteOnly.checked || null,
+                        stipend_min: els.minStipend.value ? parseInt(els.minStipend.value) * 100 : null,
+                        skills: state.resumeSkills.length > 0 ? state.resumeSkills : null,
+                        experience_level: Array.from(els.experienceLevel.selectedOptions).map(o => o.value) || null,
+                    },
+                    top_k: 20,
+                    rerank: true,
+                };
+
+                const data = await apiRequest('/search', {
+                    method: 'POST',
+                    body: JSON.stringify(payload),
+                });
+
+                state.jobs = data.results;
+                renderJobs(data.results);
+                els.resultsSubtitle.textContent = `Found ${data.total} matching roles for "${query}"`;
+                showToast(`Found ${data.total} matches`, 'success');
+            } catch (error) {
+                console.error('Search error:', error);
+                els.errorTitle.textContent = 'Search Failed';
+                els.errorMessage.textContent = error.message;
+                showState('errorState');
+                showToast('Search failed: ' + error.message, 'error');
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        async function analyzeResume() {
+            const resumeText = els.resumeInput.value.trim();
+            if (!resumeText) {
+                showToast('Please paste your resume first', 'warning');
+                return;
+            }
+
+            try {
+                const data = await apiRequest('/agent/analyze-resume', {
+                    method: 'POST',
+                    body: JSON.stringify({ resume_text: resumeText, target_roles: [] }),
+                });
+
+                // Extract skills from analysis
+                if (data.extracted_skills) {
+                    state.resumeSkills = data.extracted_skills;
+                    renderSkills();
+                }
+
+                showResumeAnalysis(data);
+                openModal(els.resumeModal);
+                showToast('Resume analyzed successfully', 'success');
+            } catch (error) {
+                console.error('Resume analysis error:', error);
+                showToast('Analysis failed: ' + error.message, 'error');
+            }
+        }
+
+        async function sendChatMessage() {
+            const message = els.chatInput.value.trim();
+            if (!message) return;
+
+            els.chatInput.value = '';
+            appendChatMessage('user', message);
+
+            try {
+                const data = await apiRequest('/chat', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        message,
+                        session_id: SESSION_ID,
+                        resume_text: els.resumeInput.value.trim() || null,
+                    }),
+                });
+
+                appendChatMessage('assistant', data.message, data.retrieved_jobs);
+            } catch (error) {
+                console.error('Chat error:', error);
+                appendChatMessage('assistant', 'Sorry, I encountered an error. Please try again.');
+                showToast('Chat failed: ' + error.message, 'error');
+            }
+        }
+
+        async function saveApplicationStatus(jobId, status, notes) {
+            try {
+                await apiRequest('/applications', {
+                    method: 'POST',
+                    body: JSON.stringify({ job_id: jobId, status, notes }),
+                });
+                showToast('Application status saved', 'success');
+                closeModal(els.appModal);
+            } catch (error) {
+                console.error('Save application error:', error);
+                showToast('Failed to save: ' + error.message, 'error');
+            }
+        }
+
+        // ──────────────────────────────────────────────────────────────────────
+        // Rendering
+        // ──────────────────────────────────────────────────────────────────────
+        function renderJobs(jobs) {
+            if (!jobs || jobs.length === 0) {
+                showState('emptyState');
+                return;
+            }
+
+            els.jobsGrid.innerHTML = jobs.map(job => `
+                <article class="job-card" role="listitem" data-job-id="${escapeHtml(job.id)}">
+                    <div class="job-card-header">
+                        <div>
+                            <h3 class="job-title">${escapeHtml(job.title)}</h3>
+                            <p class="job-company">${escapeHtml(job.company)}</p>
+                        </div>
+                        <span class="job-score">${(job.score * 100).toFixed(0)}% match</span>
+                    </div>
+                    <div class="job-meta">
+                        <span class="job-meta-item">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 0115 0z" /></svg>
+                            ${escapeHtml(job.location)}
+                        </span>
+                        ${job.is_remote ? '<span class="job-meta-item"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9"></path></svg> Remote</span>' : ''}
+                        ${job.stipend_min ? `<span class="job-meta-item"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg> $${(job.stipend_min/100).toLocaleString()}/mo${job.stipend_max && job.stipend_max !== job.stipend_min ? ` - $${(job.stipend_max/100).toLocaleString()}/mo` : ''}</span>` : ''}
+                    </div>
+                    <div class="job-skills" role="list" aria-label="Required skills">
+                        ${(job.skills || []).slice(0, 8).map(skill => `<span class="job-skill" role="listitem">${escapeHtml(skill)}</span>`).join('')}
+                        ${job.skills && job.skills.length > 8 ? `<span class="job-skill">+${job.skills.length - 8} more</span>` : ''}
+                    </div>
+                    <div class="job-actions">
+                        <button class="btn btn-secondary btn-sm" data-action="view" data-job-id="${escapeHtml(job.id)}">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                            Details
+                        </button>
+                        <button class="btn btn-primary btn-sm" data-action="apply" data-job-id="${escapeHtml(job.id)}">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+                            Apply
+                        </button>
+                    </div>
+                </article>
+            `).join('');
+
+            // Attach event listeners
+            els.jobsGrid.querySelectorAll('[data-action="view"]').forEach(btn => {
+                btn.addEventListener('click', () => openJobDetail(btn.dataset.jobId));
+            });
+            els.jobsGrid.querySelectorAll('[data-action="apply"]').forEach(btn => {
+                btn.addEventListener('click', () => openApplicationModal(btn.dataset.jobId));
+            });
+
+            showState('jobsGrid');
+        }
+
+        function renderJobDetail(job) {
+            return `
+                <div style="max-height: 70vh; overflow-y: auto;">
+                    <h3 style="margin-bottom: 1rem;">${escapeHtml(job.title)}</h3>
+                    <p style="color: var(--color-text-muted); margin-bottom: 1.5rem;">${escapeHtml(job.company)} · ${escapeHtml(job.location)} ${job.is_remote ? '· Remote' : ''}</p>
+
+                    <div style="margin-bottom: 1.5rem; padding: 1rem; background: var(--color-surface-hover); border-radius: var(--radius-md);">
+                        <strong>Match Score: ${(job.score * 100).toFixed(0)}%</strong>
+                        ${job.match_reasons && job.match_reasons.length ? `
+                            <ul style="margin-top: 0.5rem; padding-left: 1.25rem; font-size: 0.875rem;">
+                                ${job.match_reasons.map(r => `<li>${escapeHtml(r)}</li>`).join('')}
+                            </ul>
+                        ` : ''}
+                    </div>
+
+                    <h4 style="margin-bottom: 0.5rem;">Description</h4>
+                    <div style="white-space: pre-wrap; margin-bottom: 1.5rem; line-height: 1.6;">${escapeHtml(job.raw_text)}</div>
+
+                    <h4 style="margin-bottom: 0.5rem;">Skills (${job.skills?.length || 0})</h4>
+                    <div class="skills-input" style="background: transparent; border: none; padding: 0;">
+                        ${(job.skills || []).map(skill => `<span class="job-skill">${escapeHtml(skill)}</span>`).join('')}
+                    </div>
+
+                    <div style="margin-top: 1.5rem; display: flex; gap: 0.5rem; justify-content: flex-end;">
+                        <button class="btn btn-secondary" data-action="close-detail">Close</button>
+                        <button class="btn btn-primary" data-action="apply" data-job-id="${escapeHtml(job.id)}">Apply</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function appendChatMessage(role, content, jobs = null) {
+            const msg = document.createElement('div');
+            msg.className = `chat-message ${role}`;
+            const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            msg.innerHTML = `
+                <div class="chat-bubble">
+                    ${escapeHtml(content).replace(/\n/g, '<br>')}
+                    ${jobs && jobs.length ? `
+                        <div class="sources" style="margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--color-border);">
+                            <strong style="font-size: 0.75rem;">Referenced jobs:</strong>
+                            <ul style="margin-top: 0.25rem; padding-left: 1.25rem; font-size: 0.8125rem;">
+                                ${jobs.slice(0, 3).map(j => `<li>${escapeHtml(j.title)} at ${escapeHtml(j.company)}</li>`).join('')}
+                            </ul>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+            els.chatMessages.appendChild(msg);
+            els.chatMessages.scrollTop = els.chatMessages.scrollHeight;
+        }
+
+        function openJobDetail(jobId) {
+            const job = state.jobs.find(j => j.id === jobId);
+            if (!job) return;
+            els.appModalBody.innerHTML = renderJobDetail(job);
+            openModal(els.appModal);
+            // Re-attach listeners
+            els.appModalBody.querySelector('[data-action="close-detail"]')?.addEventListener('click', () => closeModal(els.appModal));
+            els.appModalBody.querySelector('[data-action="apply"]')?.addEventListener('click', (e) => {
+                closeModal(els.appModal);
+                openApplicationModal(e.target.dataset.jobId);
+            });
+        }
+
+        function openApplicationModal(jobId) {
+            state.selectedJobId = jobId;
+            els.appStatusSelect.value = 'saved';
+            els.appNotes.value = '';
+            openModal(els.appModal);
+        }
+
+        function openModal(modal) {
+            modal.classList.add('open');
+            modal.setAttribute('aria-hidden', 'false');
+            document.body.style.overflow = 'hidden';
+            // Focus first focusable element
+            const focusable = modal.querySelector('button, input, select, textarea, [tabindex]:not([tabindex="-1"])');
+            focusable?.focus();
+        }
+
+        function closeModal(modal) {
+            modal.classList.remove('open');
+            modal.setAttribute('aria-hidden', 'true');
+            document.body.style.overflow = '';
+        }
+
+        // ──────────────────────────────────────────────────────────────────────
+        // Event Listeners
+        // ──────────────────────────────────────────────────────────────────────
+        els.searchBtn.addEventListener('click', searchJobs);
+        els.queryInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') searchJobs(); });
+        els.retryBtn.addEventListener('click', searchJobs);
+        els.analyzeResumeBtn.addEventListener('click', analyzeResume);
+
+        els.chatSendBtn.addEventListener('click', sendChatMessage);
+        els.chatInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChatMessage(); } });
+
+        els.appModalSave.addEventListener('click', () => {
+            if (state.selectedJobId) {
+                saveApplicationStatus(state.selectedJobId, els.appStatusSelect.value, els.appNotes.value.trim() || null);
+            }
+        });
+        [els.appModalClose, els.appModalCancel].forEach(btn => btn.addEventListener('click', () => closeModal(els.appModal)));
+
+        [els.resumeModalClose, els.resumeModalCloseBtn].forEach(btn => btn.addEventListener('click', () => closeModal(els.resumeModal)));
+        els.resumeModal.addEventListener('click', (e) => { if (e.target === els.resumeModal) closeModal(els.resumeModal); });
+
+        [els.appModalClose, els.appModalCancel].forEach(btn => btn.addEventListener('click', () => closeModal(els.appModal)));
+        els.appModal.addEventListener('click', (e) => { if (e.target === els.appModal) closeModal(els.appModal); });
+
+        // Sidebar toggle
+        els.menuToggle.addEventListener('click', () => {
+            const isOpen = els.sidebar.classList.toggle('open');
+            els.sidebarOverlay.classList.toggle('hidden', !isOpen);
+            els.menuToggle.setAttribute('aria-expanded', isOpen);
+        });
+        els.sidebarOverlay.addEventListener('click', () => {
+            els.sidebar.classList.remove('open');
+            els.sidebarOverlay.classList.add('hidden');
+            els.menuToggle.setAttribute('aria-expanded', 'false');
+        });
+
+        // Chat panel
+        els.chatToggle.addEventListener('click', () => {
+            els.chatPanel.classList.add('open');
+            els.chatPanel.setAttribute('aria-hidden', 'false');
+        });
+        els.chatClose.addEventListener('click', () => {
+            els.chatPanel.classList.remove('open');
+            els.chatPanel.setAttribute('aria-hidden', 'true');
+        });
+
+        // Close modals on Escape
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                [els.resumeModal, els.appModal].forEach(m => closeModal(m));
+                if (els.chatPanel.classList.contains('open')) {
+                    els.chatPanel.classList.remove('open');
+                    els.chatPanel.setAttribute('aria-hidden', 'true');
+                }
+                if (els.sidebar.classList.contains('open')) {
+                    els.sidebar.classList.remove('open');
+                    els.sidebarOverlay.classList.add('hidden');
+                    els.menuToggle.setAttribute('aria-expanded', 'false');
+                }
+            }
+        });
+
+        // ──────────────────────────────────────────────────────────────────────
+        // Initialize
+        // ──────────────────────────────────────────────────────────────────────
+        function init() {
+            renderSkills();
+            showState('emptyState');
+            console.log('Internship Matcher initialized');
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+    </script>
+</body>
+</html>
