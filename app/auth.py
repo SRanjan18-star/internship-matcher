@@ -21,7 +21,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional, Tuple
 
 import httpx
-from fastapi import HTTPException, Request, Response
+from fastapi import HTTPException, Request, Response, status
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import select, delete
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -41,8 +41,10 @@ MAX_VERIFY_ATTEMPTS = 3
 RATE_LIMIT_REQUESTS_PER_HOUR = 10
 RATE_LIMIT_VERIFY_PER_HOUR = 20
 SESSION_COOKIE_NAME = "session_token"
+CSRF_COOKIE_NAME = "csrf_token"
 SESSION_MAX_AGE = 60 * 60 * 24 * 30  # 30 days
 SESSION_COOKIE_PATH = "/"
+CSRF_HEADER_NAME = "X-CSRF-Token"
 
 
 def _get_secret_key() -> bytes:
@@ -324,17 +326,19 @@ async def verify_otp(session: AsyncSession, email: str, otp: str) -> Tuple[bool,
 # ──────────────────────────────────────────────────────────────────────────────
 
 def create_session_cookie(user: User) -> str:
-    """Create signed session cookie value."""
+    """Create signed session cookie value with explicit expiration."""
+    now = int(time.time())
     payload = {
         "user_id": str(user.id),
         "email": user.email,
-        "iat": int(time.time()),
+        "iat": now,
+        "exp": now + SESSION_MAX_AGE,
     }
     return _sign_session(payload)
 
 
-def set_session_cookie(response: Response, user: User) -> None:
-    """Set session cookie on response."""
+def set_session_cookie(response: Response, user: User) -> str:
+    """Set session cookie and CSRF token on response."""
     token = create_session_cookie(user)
     response.set_cookie(
         key=SESSION_COOKIE_NAME,
@@ -342,9 +346,12 @@ def set_session_cookie(response: Response, user: User) -> None:
         max_age=SESSION_MAX_AGE,
         path=SESSION_COOKIE_PATH,
         httponly=True,
-        secure=not settings.is_development,  # Secure in production
+        secure=not settings.is_development,
         samesite="lax",
     )
+    # Set CSRF token cookie (non-HttpOnly so JS can read it)
+    csrf_token = set_csrf_cookie(response)
+    return csrf_token
 
 
 def clear_session_cookie(response: Response) -> None:
@@ -356,6 +363,61 @@ def clear_session_cookie(response: Response) -> None:
         secure=not settings.is_development,
         samesite="lax",
     )
+    response.delete_cookie(
+        key=CSRF_COOKIE_NAME,
+        path=SESSION_COOKIE_PATH,
+        httponly=False,  # JavaScript needs to read CSRF token
+        secure=not settings.is_development,
+        samesite="lax",
+    )
+
+
+def generate_csrf_token() -> str:
+    """Generate cryptographically secure CSRF token."""
+    return secrets.token_urlsafe(32)
+
+
+def set_csrf_cookie(response: Response) -> str:
+    """Set CSRF token cookie (non-HttpOnly so JS can read it)."""
+    token = generate_csrf_token()
+    response.set_cookie(
+        key=CSRF_COOKIE_NAME,
+        value=token,
+        max_age=SESSION_MAX_AGE,
+        path=SESSION_COOKIE_PATH,
+        httponly=False,  # JavaScript needs to read this
+        secure=not settings.is_development,
+        samesite="lax",
+    )
+    return token
+
+
+def get_csrf_token_from_request(request: Request) -> Optional[str]:
+    """Extract CSRF token from header or cookie."""
+    # Check header first (preferred)
+    token = request.headers.get(CSRF_HEADER_NAME)
+    if token:
+        return token
+    # Fallback to cookie
+    return request.cookies.get(CSRF_COOKIE_NAME)
+
+
+def verify_csrf_token(request: Request) -> bool:
+    """Verify CSRF token from header matches cookie."""
+    header_token = request.headers.get(CSRF_HEADER_NAME)
+    cookie_token = request.cookies.get(CSRF_COOKIE_NAME)
+    if not header_token or not cookie_token:
+        return False
+    return hmac.compare_digest(header_token, cookie_token)
+
+
+def require_csrf_token(request: Request) -> None:
+    """Raise 403 if CSRF token is missing or invalid."""
+    if not verify_csrf_token(request):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Invalid or missing CSRF token. Please refresh the page and try again.",
+        )
 
 
 async def get_current_user(request: Request, session: AsyncSession) -> Optional[User]:
@@ -368,8 +430,9 @@ async def get_current_user(request: Request, session: AsyncSession) -> Optional[
     if not payload:
         return None
 
-    # Check expiry (optional: add explicit expiry check)
-    if payload.get("iat", 0) < time.time() - SESSION_MAX_AGE:
+    # Check explicit expiration
+    exp = payload.get("exp")
+    if exp and exp < time.time():
         return None
 
     user_id = payload.get("user_id")

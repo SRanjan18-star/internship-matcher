@@ -26,7 +26,7 @@ import uuid
 from contextlib import asynccontextmanager
 from typing import List, Optional
 
-from fastapi import FastAPI, HTTPException, Depends, status, UploadFile, File, Form, Response
+from fastapi import FastAPI, HTTPException, Depends, status, UploadFile, File, Form, Response, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -115,16 +115,67 @@ app = FastAPI(
 )
 
 # CORS Middleware
+# In production, restrict to specific origins
+allowed_origins = ["*"] if settings.is_development else [
+    "https://yourdomain.com",
+    "https://www.yourdomain.com",
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Configure appropriately for production
+    allow_origins=allowed_origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization", "X-Requested-With"],
+    expose_headers=["Content-Length"],
+    max_age=3600,
 )
 
 # Static files
 app.mount("/static", StaticFiles(directory="static"), name="static")
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Security Headers Middleware
+# ──────────────────────────────────────────────────────────────────────────────
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    """Add security headers to all responses."""
+    response = await call_next(request)
+    # Content Security Policy
+    if settings.is_development:
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; "
+            "script-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+            "font-src 'self' https://fonts.gstatic.com; "
+            "img-src 'self' data:; "
+            "connect-src 'self' ws: wss:; "
+            "frame-ancestors 'none';"
+        )
+    else:
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; "
+            "script-src 'self'; "
+            "style-src 'self' https://fonts.googleapis.com; "
+            "font-src 'self' https://fonts.gstatic.com; "
+            "img-src 'self' data:; "
+            "connect-src 'self'; "
+            "frame-ancestors 'none'; "
+            "base-uri 'self'; "
+            "form-action 'self';"
+        )
+    # Security headers
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-XSS-Protection"] = "1; mode=block"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
+    # HSTS (only in production with HTTPS)
+    if not settings.is_development:
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains; preload"
+    return response
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -272,6 +323,19 @@ async def auth_logout(response: Response):
     """Logout and clear session."""
     clear_session_cookie(response)
     return {"success": True, "message": "Logged out successfully"}
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# CSRF Protection Dependency
+# ──────────────────────────────────────────────────────────────────────────────
+
+from app.auth import require_csrf_token
+
+async def csrf_protect(request: Request):
+    """Dependency to enforce CSRF protection on state-changing requests."""
+    # Only enforce on state-changing methods
+    if request.method in ("POST", "PUT", "PATCH", "DELETE"):
+        require_csrf_token(request)
 
 
 @app.get("/auth/me", response_model=MeResponse, tags=["Auth"])
@@ -560,6 +624,7 @@ async def parse_resume_text(request: ResumeParseRequest):
 async def analyze_resume(
     request: ResumeParseRequest,
     session: AsyncSession = Depends(get_db),
+    _csrf: None = Depends(csrf_protect),
 ):
     """Analyze resume for skills, gaps, and role suggestions."""
     try:
@@ -635,6 +700,7 @@ async def create_or_update_application(
     application: ApplicationCreate,
     user: User = Depends(get_current_user_dep),
     session: AsyncSession = Depends(get_db),
+    _csrf: None = Depends(csrf_protect),
 ):
     """Save or update application status."""
     # Verify job exists
@@ -689,6 +755,7 @@ async def update_application(
     update: ApplicationStatusUpdate,
     user: User = Depends(get_current_user_dep),
     session: AsyncSession = Depends(get_db),
+    _csrf: None = Depends(csrf_protect),
 ):
     """Update application status and notes."""
     stmt = select(Application).where(
@@ -722,6 +789,7 @@ async def delete_application(
     application_id: uuid.UUID,
     user: User = Depends(get_current_user_dep),
     session: AsyncSession = Depends(get_db),
+    _csrf: None = Depends(csrf_protect),
 ):
     """Delete an application."""
     stmt = select(Application).where(
@@ -841,6 +909,7 @@ async def chat(
     request: ChatRequest,
     agent: CareerAgent = Depends(get_career_agent),
     user: Optional[User] = Depends(get_optional_user),
+    _csrf: None = Depends(csrf_protect),
 ):
     """Chat with the career assistant."""
     try:
@@ -866,6 +935,7 @@ async def chat(
 @app.post("/resume/parse", tags=["Resume"])
 async def parse_resume_upload(
     file: UploadFile = File(...),
+    _csrf: None = Depends(csrf_protect),
 ):
     """Parse uploaded resume file (PDF or TXT)."""
     try:
@@ -894,7 +964,7 @@ async def parse_resume_upload(
 
 
 @app.post("/resume/parse-text", tags=["Resume"])
-async def parse_resume_text(request: ResumeParseRequest):
+async def parse_resume_text(request: ResumeParseRequest, _csrf: None = Depends(csrf_protect)):
     """Parse resume text directly."""
     try:
         profile = await parse_resume_text_direct(request.resume_text)
