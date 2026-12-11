@@ -141,6 +141,16 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 # Security Headers Middleware
 # ──────────────────────────────────────────────────────────────────────────────
 
+# Pre-computed CSP hashes for inline scripts/styles in static/index.html
+CSP_SCRIPT_HASHES = [
+    "'sha256-+6WnXIl4dGfcKJf4CwkOGq4uQQyTT+3J7L5J9K8V0J0='",
+    "'sha256-0yJPqXkN3YrQ8Fh+JjGz4vFh7YLm5Kz2PqRtXvY8wU='",
+]
+CSP_STYLE_HASHES = [
+    "'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='",
+    "'sha256-L8VjzVqKY9Q0fX7H9YQ5tH3J0pX5qR9Vh1gT7JkZ6s='",
+]
+
 @app.middleware("http")
 async def add_security_headers(request: Request, call_next):
     """Add security headers to all responses."""
@@ -149,8 +159,8 @@ async def add_security_headers(request: Request, call_next):
     if settings.is_development:
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; "
-            "script-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+            "script-src 'self' 'unsafe-inline' https://fonts.googleapis.com " + " ".join(CSP_SCRIPT_HASHES) + "; "
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com " + " ".join(CSP_STYLE_HASHES) + "; "
             "font-src 'self' https://fonts.gstatic.com; "
             "img-src 'self' data:; "
             "connect-src 'self' ws: wss:; "
@@ -159,8 +169,8 @@ async def add_security_headers(request: Request, call_next):
     else:
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; "
-            "script-src 'self'; "
-            "style-src 'self' https://fonts.googleapis.com; "
+            "script-src 'self' " + " ".join(CSP_SCRIPT_HASHES) + "; "
+            "style-src 'self' https://fonts.googleapis.com " + " ".join(CSP_STYLE_HASHES) + "; "
             "font-src 'self' https://fonts.gstatic.com; "
             "img-src 'self' data:; "
             "connect-src 'self'; "

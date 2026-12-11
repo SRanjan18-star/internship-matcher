@@ -1,8 +1,8 @@
 """
 Resume Parser Module
 
-Supports parsing PDF and TXT resumes with structured candidate profile extraction.
-Uses pypdf for PDF parsing with pdfplumber as fallback.
+Supports parsing PDF, DOCX, and TXT resumes with structured candidate profile extraction.
+Uses pypdf for PDF parsing with pdfplumber as fallback, python-docx for DOCX.
 """
 
 import io
@@ -72,6 +72,27 @@ async def extract_text_from_txt(file_bytes: bytes) -> str:
         raise ValueError("Could not decode text file. Unsupported encoding.")
 
 
+async def extract_text_from_docx(file_bytes: bytes) -> str:
+    """Extract text from DOCX file."""
+    try:
+        import docx
+        doc = docx.Document(io.BytesIO(file_bytes))
+        text = []
+        for paragraph in doc.paragraphs:
+            if paragraph.text.strip():
+                text.append(paragraph.text)
+        for table in doc.tables:
+            for row in table.rows:
+                for cell in row.cells:
+                    if cell.text.strip():
+                        text.append(cell.text)
+        return "\n".join(text)
+    except ImportError:
+        raise ValueError("python-docx is required for DOCX parsing. Install with: pip install python-docx")
+    except Exception as e:
+        raise ValueError(f"Could not extract text from DOCX: {e}")
+
+
 async def extract_resume_text(file_bytes: bytes, filename: str) -> str:
     """
     Extract text from resume file based on extension.
@@ -82,8 +103,10 @@ async def extract_resume_text(file_bytes: bytes, filename: str) -> str:
         return await extract_text_from_pdf(file_bytes)
     elif ext in ("txt", "md", "text"):
         return await extract_text_from_txt(file_bytes)
+    elif ext == "docx":
+        return await extract_text_from_docx(file_bytes)
     else:
-        raise ValueError(f"Unsupported file format: .{ext}. Supported formats: .pdf, .txt")
+        raise ValueError(f"Unsupported file format: .{ext}. Supported formats: .pdf, .docx, .txt")
 
 
 # ──────────────────────────────────────────────────────────────────────────────
