@@ -143,12 +143,10 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 
 # Pre-computed CSP hashes for inline scripts/styles in static/index.html
 CSP_SCRIPT_HASHES = [
-    "'sha256-+6WnXIl4dGfcKJf4CwkOGq4uQQyTT+3J7L5J9K8V0J0='",
-    "'sha256-0yJPqXkN3YrQ8Fh+JjGz4vFh7YLm5Kz2PqRtXvY8wU='",
+    "'sha256-rj9Tu6uWUyxy/UGRlOeZ8aox41l4qgdZSUOqVjzYOe0='",
 ]
 CSP_STYLE_HASHES = [
-    "'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='",
-    "'sha256-L8VjzVqKY9Q0fX7H9YQ5tH3J0pX5qR9Vh1gT7JkZ6s='",
+    "'sha256-wfQ63/fK2CjT9wpWwOrSc1IpX90fQzBVwS2/8VWU8cA='",
 ]
 
 @app.middleware("http")
